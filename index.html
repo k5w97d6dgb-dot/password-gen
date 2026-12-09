@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비밀번호 생성기 — 강력한 비밀번호 만들기 (무료·로컬)</title>
+<meta name="description" content="길이와 문자 종류를 고르면 암호학적 난수로 강력한 비밀번호를 바로 만듭니다. 엔트로피(bit)와 추정 해독 시간으로 강도를 확인하고, 패스프레이즈·PIN도 생성. 입력값은 서버로 전송되지 않고 브라우저 안에서만 처리합니다.">
+<meta name="keywords" content="비밀번호 생성기, 강력한 비밀번호, 비밀번호 만들기, 패스프레이즈, PIN 생성기, 비밀번호 강도 검사, 엔트로피, 랜덤 비밀번호, 안전한 비밀번호">
+<meta name="author" content="디지털 꿀팁 연구소 (Digital Tips Lab)">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://k5w97d6dgb-dot.github.io/password-gen/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="비밀번호 생성기">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="비밀번호 생성기 — 강력한 비밀번호 만들기">
+<meta property="og:description" content="암호학적 난수로 비밀번호·패스프레이즈·PIN 생성. 엔트로피와 추정 해독 시간으로 강도를 바로 확인. 서버 전송 없이 브라우저에서만 처리합니다.">
+<meta property="og:url" content="https://k5w97d6dgb-dot.github.io/password-gen/">
+<meta property="og:image" content="https://k5w97d6dgb-dot.github.io/password-gen/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="비밀번호 생성기 — 암호학적 난수 · 강도 분석 · 패스프레이즈">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="비밀번호 생성기 — 강력한 비밀번호 만들기">
+<meta name="twitter:description" content="암호학적 난수로 비밀번호를 만들고 엔트로피·해독 시간으로 강도를 확인하세요. 100% 브라우저 로컬 처리.">
+<meta name="twitter:image" content="https://k5w97d6dgb-dot.github.io/password-gen/og-image.png">
+<meta name="theme-color" content="#4f46e5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1020" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='70' font-family='Arial,sans-serif' font-size='52' font-weight='700' fill='white' text-anchor='middle'%3E%23%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "비밀번호 생성기 · 강도 검사",
+  "url": "https://k5w97d6dgb-dot.github.io/password-gen/",
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Any (Web Browser)",
+  "inLanguage": "ko",
+  "description": "브라우저의 암호학적 난수(crypto.getRandomValues)로 비밀번호·패스프레이즈·PIN을 만들고, 엔트로피와 추정 해독 시간으로 강도를 확인하는 무료 도구.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+  "featureList": [
+    "암호학적 난수(crypto.getRandomValues) 기반 비밀번호 생성",
+    "길이 8~64자, 대문자·소문자·숫자·특수문자 선택",
+    "헷갈리는 문자(0O1lI) 제외, 문자 종류별 최소 1자 포함",
+    "패스프레이즈(단어 조합) 생성 — 한국어·영어 단어 목록",
+    "숫자 PIN 생성 (반복·연속 회피)",
+    "엔트로피(bit) 계산과 추정 해독 시간 안내",
+    "흔한 비밀번호·반복·연속·키보드 배열 감점",
+    "원클릭 복사와 최근 생성 기록",
+    "100% 브라우저 로컬 처리"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "이 사이트가 만든 비밀번호는 정말 무작위인가요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "브라우저가 제공하는 암호학적 난수 생성기(crypto.getRandomValues)만 사용하고, Math.random은 쓰지 않습니다. 문자를 고를 때는 2^32를 문자 수로 나눈 나머지 구간을 버리는 rejection sampling 방식을 써서 특정 글자가 더 자주 나오는 편향을 없앴습니다." }
+    },
+    {
+      "@type": "Question",
+      "name": "비밀번호가 서버로 전송되나요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "아니요. 이 페이지는 GitHub Pages의 정적 페이지이고 백엔드가 없습니다. 외부 라이브러리·CDN·분석 도구·광고 스크립트를 넣지 않았으며, 생성과 계산은 모두 브라우저 자바스크립트로만 이루어집니다. 페이지를 연 뒤 인터넷을 끊어도 생성이 동작합니다." }
+    },
+    {
+      "@type": "Question",
+      "name": "엔트로피(bit)는 무슨 뜻인가요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "비밀번호를 추측할 때 필요한 경우의 수를 2의 거듭제곱으로 나타낸 값입니다. 1 bit 늘어날 때마다 경우의 수가 2배가 됩니다. 예를 들어 60bit면 약 2^60가지가 있어, 평균적으로 2^59번 시도해야 맞힐 수 있습니다. 길이와 문자 종류가 늘수록 커집니다." }
+    },
+    {
+      "@type": "Question",
+      "name": "추정 해독 시간은 어떻게 계산하나요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "공격자가 초당 100억 회(빠른 해시를 GPU로 대량 시도하는 속도) 추측한다고 가정하고, 평균 시도 횟수 2^(bit-1)을 나눠 계산합니다. 실제로는 사이트의 해시 방식(느린 해시면 훨씬 오래 걸림), 유출된 비밀번호 목록과의 대조, 2단계 인증 여부에 따라 달라지므로 참고값으로만 보세요." }
+    },
+    {
+      "@type": "Question",
+      "name": "비밀번호는 얼마나 길어야 안전한가요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "요즘 기준으로는 12자 이상, 중요한 계정은 16자 이상을 권합니다. 길이가 1자 늘어날 때 경우의 수가 문자 종류 수만큼 곱해지기 때문에, 복잡한 8자보다 단순한 14자가 더 강한 경우가 많습니다. 이 도구는 8~64자를 지원하며 16자를 기본값으로 둡니다." }
+    },
+    {
+      "@type": "Question",
+      "name": "패스프레이즈가 비밀번호보다 안전한가요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "같은 엔트로피라면 안전성은 비슷하지만, 사람이 외우기 쉽습니다. 무작위 단어 4~6개를 이어 붙이면 엔트로피가 충분하면서도 입력과 기억이 쉬워 비밀번호 관리자 없이 쓰는 계정에 적합합니다. 다만 단어 수가 줄면 엔트로피가 빠르게 떨어지므로 4개 이상을 권합니다." }
+    },
+    {
+      "@type": "Question",
+      "name": "생성한 비밀번호가 어딘가에 저장되나요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "저장하지 않습니다. 생성한 값은 화면의 메모리에만 있고, '최근 생성' 목록도 새로고침하면 사라집니다. 테마 설정조차 저장하지 않습니다. 웹사이트의 localStorage·쿠키를 쓰지 않으므로 공용 컴퓨터에서도 흔적이 남지 않습니다. 다만 브라우저 확장 프로그램은 화면을 읽을 수 있으니 신뢰할 수 있는 환경에서 쓰세요." }
+    },
+    {
+      "@type": "Question",
+      "name": "특수문자를 못 쓰는 사이트는 어떻게 하나요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "문자 종류에서 특수문자를 끄고, 대신 길이를 4~6자 늘리세요. 특수문자 33종을 빼면 1자당 약 5bit가 줄어들기 때문에, 같은 강도를 유지하려면 길이를 늘리는 것이 가장 확실합니다." }
+    },
+    {
+      "@type": "Question",
+      "name": "헷갈리는 문자 제외는 무엇인가요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "0과 O, 1과 l과 I처럼 눈으로 구분하기 어려운 글자를 빼는 옵션입니다. 비밀번호를 종이에 적거나 다른 기기에 직접 입력할 때 오타를 줄여 줍니다. 글자 종류가 조금 줄어 엔트로피는 아주 약간 낮아집니다." }
+    },
+    {
+      "@type": "Question",
+      "name": "같은 비밀번호를 여러 사이트에 써도 되나요?",
+      "acceptedAnswer": { "@type": "Answer", "text": "안 됩니다. 한 사이트가 유출되면 같은 값을 쓰는 모든 계정이 함께 위험해집니다. 사이트마다 다른 비밀번호를 만들고 비밀번호 관리자에 저장하거나, 최소한 중요한 계정(메일·금융·포털)만이라도 따로 쓰세요." }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "강력한 비밀번호를 만드는 방법",
+  "inLanguage": "ko",
+  "totalTime": "PT1M",
+  "step": [
+    { "@type": "HowToStep", "position": 1, "name": "방식 선택", "text": "비밀번호·패스프레이즈·PIN 중 필요한 방식을 고릅니다." },
+    { "@type": "HowToStep", "position": 2, "name": "길이와 문자 종류 조절", "text": "길이(8~64자)와 대문자·소문자·숫자·특수문자를 고르면 결과가 즉시 다시 만들어집니다." },
+    { "@type": "HowToStep", "position": 3, "name": "강도 확인", "text": "엔트로피와 추정 해독 시간, 약점 표시를 확인합니다. 60bit 이상이면 보통 이상입니다." },
+    { "@type": "HowToStep", "position": 4, "name": "복사해서 사용", "text": "복사 버튼으로 값을 복사해 사이트에 붙여넣고, 비밀번호 관리자에 저장합니다." }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#generator">생성기로 바로가기</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="./" aria-label="비밀번호 생성기 홈">
+      <span class="brand-mark" aria-hidden="true">#</span>
+      <span class="brand-text">비밀번호 생성기</span>
+    </a>
+    <nav class="header-nav" aria-label="주요 메뉴">
+      <a href="#generator">생성기</a>
+      <a href="#checker">강도 검사</a>
+      <a href="#guide">안전하게 쓰기</a>
+      <a href="#faq">FAQ</a>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="라이트/다크 테마 전환" title="테마 전환">
+        <span class="theme-icon" aria-hidden="true">◐</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <span class="trust-badge" role="note">
+        <span class="dot" aria-hidden="true"></span>
+        서버 전송 없이 브라우저 안에서만 로컬 처리
+      </span>
+      <h1>비밀번호 생성기<br>만들고, 강도까지 바로 확인</h1>
+      <p class="lead">길이와 문자 종류를 고르면 암호학적 난수로 비밀번호를 만듭니다.<br class="pc-only">
+        엔트로피(bit)와 추정 해독 시간, 흔한 패턴 감점까지 한 화면에서 보여 줍니다.</p>
+      <ul class="hero-points">
+        <li>암호학적 난수</li>
+        <li>엔트로피 계산</li>
+        <li>패스프레이즈</li>
+        <li>PIN</li>
+        <li>회원가입·설치 없음</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="generator" class="tools" aria-label="비밀번호 생성기">
+    <div class="wrap">
+      <div class="panel">
+        <div class="tabs" role="tablist" aria-label="생성 방식">
+          <button type="button" id="tabPassword" class="tab active" role="tab" aria-selected="true" aria-controls="panelPassword">비밀번호</button>
+          <button type="button" id="tabPassphrase" class="tab" role="tab" aria-selected="false" aria-controls="panelPassphrase" tabindex="-1">패스프레이즈</button>
+          <button type="button" id="tabPin" class="tab" role="tab" aria-selected="false" aria-controls="panelPin" tabindex="-1">PIN</button>
+        </div>
+
+        <div id="panelPassword" class="tab-panel" role="tabpanel" aria-labelledby="tabPassword">
+          <div class="length-row">
+            <label class="field-label" for="pwLength">길이</label>
+            <input type="range" id="pwLength" class="range" min="8" max="64" step="1" value="16" aria-describedby="pwLengthHint">
+            <div class="length-number">
+              <input type="number" id="pwLengthNum" class="number-input" min="8" max="64" step="1" value="16" inputmode="numeric" aria-label="비밀번호 길이(8~64)">
+              <span class="unit">자</span>
+            </div>
+          </div>
+          <p class="field-hint" id="pwLengthHint">12자 이상을 권장합니다. 길이가 1자 늘 때마다 경우의 수가 문자 종류 수만큼 늘어납니다.</p>
+
+          <fieldset class="option-grid">
+            <legend class="visually-hidden">포함할 문자 종류</legend>
+            <label class="check-card"><input type="checkbox" id="optUpper" checked> <span>대문자 <code>A–Z</code></span></label>
+            <label class="check-card"><input type="checkbox" id="optLower" checked> <span>소문자 <code>a–z</code></span></label>
+            <label class="check-card"><input type="checkbox" id="optDigits" checked> <span>숫자 <code>0–9</code></span></label>
+            <label class="check-card"><input type="checkbox" id="optSymbols" checked> <span>특수문자 <code>!@#…</code></span></label>
+          </fieldset>
+
+          <div class="option-row">
+            <label class="check-line"><input type="checkbox" id="optExclude"> <span>헷갈리는 문자 제외 <code>0 O 1 l I |</code></span></label>
+            <label class="check-line"><input type="checkbox" id="optRequire" checked> <span>선택한 종류를 각각 1자 이상 포함</span></label>
+          </div>
+        </div>
+
+        <div id="panelPassphrase" class="tab-panel" role="tabpanel" aria-labelledby="tabPassphrase" hidden>
+          <div class="length-row">
+            <label class="field-label" for="ppWords">단어 수</label>
+            <input type="range" id="ppWords" class="range" min="3" max="8" step="1" value="4" aria-describedby="ppWordsHint">
+            <div class="length-number">
+              <input type="number" id="ppWordsNum" class="number-input" min="3" max="8" step="1" value="4" inputmode="numeric" aria-label="단어 수(3~8)">
+              <span class="unit">개</span>
+            </div>
+          </div>
+          <p class="field-hint" id="ppWordsHint">4개 이상을 권장합니다. 단어 사이 구분 기호까지 함께 외우면 됩니다.</p>
+
+          <div class="option-grid two">
+            <label class="select-field">
+              <span class="field-label">단어 언어</span>
+              <select id="ppLang" class="select">
+                <option value="en">영어 단어 (입력 호환 좋음)</option>
+                <option value="ko">한국어 단어 (외우기 쉬움)</option>
+              </select>
+            </label>
+            <label class="select-field">
+              <span class="field-label">구분 기호</span>
+              <select id="ppSeparator" class="select">
+                <option value="-">하이픈 (-)</option>
+                <option value=".">마침표 (.)</option>
+                <option value="_">밑줄 (_)</option>
+                <option value="space">공백</option>
+                <option value="random">매번 무작위</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="option-row">
+            <label class="check-line"><input type="checkbox" id="ppCapital"> <span>각 단어 첫 글자 대문자 (영어)</span></label>
+            <label class="check-line"><input type="checkbox" id="ppNumber"> <span>끝에 두 자리 숫자 추가</span></label>
+          </div>
+        </div>
+
+        <div id="panelPin" class="tab-panel" role="tabpanel" aria-labelledby="tabPin" hidden>
+          <div class="length-row">
+            <label class="field-label" for="pinLength">자릿수</label>
+            <input type="range" id="pinLength" class="range" min="4" max="12" step="1" value="6" aria-describedby="pinLengthHint">
+            <div class="length-number">
+              <input type="number" id="pinLengthNum" class="number-input" min="4" max="12" step="1" value="6" inputmode="numeric" aria-label="PIN 자릿수(4~12)">
+              <span class="unit">자리</span>
+            </div>
+          </div>
+          <p class="field-hint" id="pinLengthHint">휴대폰 잠금처럼 숫자만 입력하는 곳에 씁니다. 6자리 이상을 권장합니다.</p>
+
+          <div class="option-row">
+            <label class="check-line"><input type="checkbox" id="pinAvoid" checked> <span>같은 숫자 3번 반복·연속(123) 피하기</span></label>
+          </div>
+          <p class="field-hint">PIN은 경우의 수가 적어 온라인 계정 비밀번호로는 쓰지 마세요. 기기 잠금·도어락처럼 시도 횟수가 제한되는 곳에만 사용합니다.</p>
+        </div>
+
+        <div class="result" aria-live="polite">
+          <div class="result-head">
+            <span class="result-kind" id="resultKind">비밀번호</span>
+            <div class="result-tools">
+              <button type="button" id="btnReveal" class="btn ghost small" aria-pressed="false">가리기</button>
+              <button type="button" id="btnGenerate" class="btn ghost small">새로 만들기</button>
+              <button type="button" id="btnCopy" class="btn primary small">복사</button>
+            </div>
+          </div>
+
+          <output id="resultValue" class="result-value" for="btnGenerate">—</output>
+
+          <div class="meter" id="resultMeter" aria-hidden="true">
+            <span id="seg1" class="meter-seg"></span>
+            <span id="seg2" class="meter-seg"></span>
+            <span id="seg3" class="meter-seg"></span>
+            <span id="seg4" class="meter-seg"></span>
+            <span id="seg5" class="meter-seg"></span>
+          </div>
+
+          <dl class="result-stats">
+            <div><dt>강도</dt><dd><strong id="resultLabel" data-score="0">—</strong></dd></div>
+            <div><dt>엔트로피</dt><dd><strong id="resultBits">0 bit</strong></dd></div>
+            <div><dt>추정 해독 시간</dt><dd><strong id="resultCrack">—</strong></dd></div>
+          </dl>
+
+          <ul id="resultNotes" class="notes"></ul>
+
+          <p class="result-note">해독 시간은 <strong>초당 100억 회 시도</strong>(빠른 해시 · GPU)를 가정한 평균값입니다. 사이트의 해시 방식, 유출 목록 대조, 2단계 인증 여부에 따라 실제 안전성은 달라집니다.</p>
+        </div>
+
+        <div class="history">
+          <div class="history-head">
+            <h2>최근 생성</h2>
+            <span class="history-note">이 브라우저 메모리에만 남고 새로고침하면 사라집니다</span>
+          </div>
+          <ul id="historyList" class="history-list"></ul>
+          <p id="historyEmpty" class="history-empty">아직 기록이 없습니다. ‘새로 만들기’나 ‘복사’를 누르면 여기에 쌓입니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="checker" class="checker-section">
+    <div class="wrap">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>내 비밀번호 강도 검사</h2>
+            <p>이미 쓰고 있는 비밀번호를 넣어 약점을 확인하세요. 입력값은 전송되지 않고 저장되지도 않습니다.</p>
+          </div>
+        </div>
+
+        <div class="check-input-row">
+          <label class="visually-hidden" for="checkInput">검사할 비밀번호</label>
+          <input id="checkInput" class="check-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="검사할 비밀번호 입력">
+          <button type="button" id="checkReveal" class="btn ghost" aria-pressed="false">보기</button>
+        </div>
+
+        <div class="check-result">
+          <div class="check-head">
+            <span id="checkSummary">비밀번호를 입력하면 강도를 계산합니다.</span>
+            <strong id="checkLabel" data-score="0">대기</strong>
+          </div>
+          <div class="meter" id="checkMeter" aria-hidden="true">
+            <span id="cseg1" class="meter-seg"></span>
+            <span id="cseg2" class="meter-seg"></span>
+            <span id="cseg3" class="meter-seg"></span>
+            <span id="cseg4" class="meter-seg"></span>
+            <span id="cseg5" class="meter-seg"></span>
+          </div>
+          <dl class="result-stats small">
+            <div><dt>엔트로피</dt><dd><strong id="checkBits">0 bit</strong></dd></div>
+            <div><dt>추정 해독 시간</dt><dd><strong id="checkCrack">—</strong></dd></div>
+          </dl>
+          <ul id="checkNotes" class="notes"></ul>
+          <p class="check-warning">공용 컴퓨터에서는 입력하지 마세요. 이 페이지는 값을 저장하지 않지만, 브라우저 확장 프로그램은 화면을 읽을 수 있습니다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="guide" class="guide">
+    <div class="wrap">
+      <h2>안전하게 쓰는 법</h2>
+      <p class="section-lead">좋은 비밀번호를 만들어도 쓰는 습관이 나쁘면 소용이 없습니다. 다섯 가지만 지키면 대부분의 계정 탈취를 막을 수 있습니다.</p>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <h3>사이트마다 다르게</h3>
+          <p>한 곳이 유출되면 같은 비밀번호를 쓰는 모든 계정이 함께 뚫립니다. 이 도구로 사이트마다 새로 만드세요.</p>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <h3>길이를 먼저</h3>
+          <p>복잡한 8자보다 단순한 14자가 강합니다. 중요한 계정은 16자 이상, 엔트로피 80bit 이상을 권합니다.</p>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <h3>비밀번호 관리자에 저장</h3>
+          <p>외우려 하지 말고 관리자에 넣으세요. 브라우저에 저장해도 되지만, 기기 잠금과 2단계 인증을 함께 켜야 안전합니다.</p>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <h3>2단계 인증 켜기</h3>
+          <p>비밀번호가 새어도 인증 앱 코드나 보안 키가 있으면 로그인을 막을 수 있습니다. 문자 인증보다 앱·보안 키가 안전합니다.</p>
+        </li>
+        <li>
+          <span class="step-num">5</span>
+          <h3>재사용·메모 금지</h3>
+          <p>모니터에 붙인 메모, 메신저로 보낸 비밀번호, 엑셀 파일은 유출 경로가 됩니다. 관리자 잠금 화면 뒤에만 두세요.</p>
+        </li>
+      </ol>
+
+      <div class="table-wrap">
+        <table class="entropy-table">
+          <caption>같은 길이라도 문자 종류가 늘면 강해집니다 (엔트로피 = 길이 × log₂문자 수)</caption>
+          <thead>
+            <tr>
+              <th scope="col">길이</th>
+              <th scope="col">소문자만 (26종)</th>
+              <th scope="col">대·소문자+숫자 (62종)</th>
+              <th scope="col">전체 문자 (95종)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">8자</th><td>37.6 bit</td><td>47.6 bit</td><td>52.5 bit</td></tr>
+            <tr><th scope="row">12자</th><td>56.4 bit</td><td>71.5 bit</td><td>78.8 bit</td></tr>
+            <tr><th scope="row">16자</th><td>75.2 bit</td><td>95.3 bit</td><td>105.1 bit</td></tr>
+            <tr><th scope="row">20자</th><td>94.0 bit</td><td>119.1 bit</td><td>131.4 bit</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">표의 값은 이론적 최대 엔트로피입니다. 실제 비밀번호는 사람이 만든 패턴 때문에 이보다 낮아지며, 이 도구의 강도 검사는 그 감점을 반영합니다.</p>
+    </div>
+  </section>
+
+  <section id="howto" class="howto">
+    <div class="wrap">
+      <h2>사용법</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <h3>방식 고르기</h3>
+          <p>사이트 로그인에는 ‘비밀번호’, 외우기 쉬운 값이 필요하면 ‘패스프레이즈’, 기기 잠금에는 ‘PIN’을 고릅니다.</p>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <h3>길이·문자 종류 조절</h3>
+          <p>슬라이더나 숫자를 바꾸면 결과가 즉시 다시 만들어집니다. 사이트가 특수문자를 막으면 끄고 길이를 늘리세요.</p>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <h3>강도 확인</h3>
+          <p>엔트로피와 해독 시간을 보고, 노란 경고(반복·연속·흔한 단어)가 없을 때까지 ‘새로 만들기’를 누릅니다.</p>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <h3>복사해서 사용</h3>
+          <p>‘복사’를 누르면 클립보드에 들어갑니다. 붙여넣은 뒤 비밀번호 관리자에 저장하고, 가능하면 클립보드를 비우세요.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="faq" class="faq" aria-label="자주 묻는 질문">
+    <div class="wrap">
+      <h2>자주 묻는 질문</h2>
+      <details>
+        <summary>이 사이트가 만든 비밀번호는 정말 무작위인가요?</summary>
+        <p>브라우저가 제공하는 암호학적 난수 생성기(<code>crypto.getRandomValues</code>)만 사용하고, <code>Math.random</code>은 쓰지 않습니다. 문자를 고를 때는 2^32를 문자 수로 나눈 나머지 구간을 버리는 rejection sampling 방식을 써서, 특정 글자가 더 자주 나오는 편향을 없앴습니다.</p>
+      </details>
+      <details>
+        <summary>비밀번호가 서버로 전송되나요?</summary>
+        <p>아니요. 이 페이지는 GitHub Pages의 정적 페이지이고 백엔드가 없습니다. 외부 라이브러리·CDN·분석 도구·광고 스크립트를 넣지 않았으며, 생성과 계산은 모두 브라우저 자바스크립트로만 이루어집니다. 페이지를 연 뒤 인터넷 연결을 끊어도 생성이 동작합니다.</p>
+      </details>
+      <details>
+        <summary>엔트로피(bit)는 무슨 뜻인가요?</summary>
+        <p>비밀번호를 추측할 때 필요한 경우의 수를 2의 거듭제곱으로 나타낸 값입니다. 1bit 늘어날 때마다 경우의 수가 2배가 됩니다. 60bit면 약 2^60가지가 있어 평균 2^59번 시도해야 맞힐 수 있습니다. 길이와 문자 종류가 늘수록 커집니다.</p>
+      </details>
+      <details>
+        <summary>추정 해독 시간은 어떻게 계산하나요?</summary>
+        <p>공격자가 초당 100억 회(빠른 해시를 GPU로 대량 시도하는 속도) 추측한다고 가정하고, 평균 시도 횟수 2^(bit−1)을 나눠 계산합니다. 실제로는 사이트의 해시 방식(느린 해시면 훨씬 오래 걸림), 유출된 비밀번호 목록과의 대조, 2단계 인증 여부에 따라 달라지므로 참고값으로만 보세요.</p>
+      </details>
+      <details>
+        <summary>비밀번호는 얼마나 길어야 안전한가요?</summary>
+        <p>요즘 기준으로는 12자 이상, 중요한 계정은 16자 이상을 권합니다. 길이가 1자 늘어날 때 경우의 수가 문자 종류 수만큼 곱해지기 때문에, 복잡한 8자보다 단순한 14자가 더 강한 경우가 많습니다. 이 도구는 8~64자를 지원하며 16자를 기본값으로 둡니다.</p>
+      </details>
+      <details>
+        <summary>패스프레이즈가 비밀번호보다 안전한가요?</summary>
+        <p>같은 엔트로피라면 안전성은 비슷하지만 사람이 외우기 쉽습니다. 무작위 단어 4~6개를 이어 붙이면 엔트로피가 충분하면서 입력과 기억이 쉬워, 비밀번호 관리자 없이 쓰는 계정에 적합합니다. 다만 단어 수가 줄면 엔트로피가 빠르게 떨어지므로 4개 이상을 권합니다.</p>
+      </details>
+      <details>
+        <summary>생성한 비밀번호가 어딘가에 저장되나요?</summary>
+        <p>저장하지 않습니다. 생성한 값은 화면의 메모리에만 있고, ‘최근 생성’ 목록도 새로고침하면 사라집니다. 테마 설정조차 저장하지 않으며 localStorage·쿠키를 쓰지 않습니다. 다만 브라우저 확장 프로그램은 화면을 읽을 수 있으니 신뢰할 수 있는 환경에서 쓰세요.</p>
+      </details>
+      <details>
+        <summary>특수문자를 못 쓰는 사이트는 어떻게 하나요?</summary>
+        <p>문자 종류에서 특수문자를 끄고 대신 길이를 4~6자 늘리세요. 특수문자 33종을 빼면 1자당 약 5bit가 줄어들기 때문에, 같은 강도를 유지하려면 길이를 늘리는 것이 가장 확실합니다.</p>
+      </details>
+      <details>
+        <summary>헷갈리는 문자 제외는 무엇인가요?</summary>
+        <p>0과 O, 1과 l과 I처럼 눈으로 구분하기 어려운 글자를 빼는 옵션입니다. 비밀번호를 종이에 적거나 다른 기기에 직접 입력할 때 오타를 줄여 줍니다. 글자 종류가 조금 줄어 엔트로피는 아주 약간 낮아집니다.</p>
+      </details>
+      <details>
+        <summary>같은 비밀번호를 여러 사이트에 써도 되나요?</summary>
+        <p>안 됩니다. 한 사이트가 유출되면 같은 값을 쓰는 모든 계정이 함께 위험해집니다. 사이트마다 다른 비밀번호를 만들고 비밀번호 관리자에 저장하거나, 최소한 중요한 계정(메일·금융·포털)만이라도 따로 쓰세요.</p>
+      </details>
+      <details>
+        <summary>모바일에서도 쓸 수 있나요?</summary>
+        <p>네. 화면 크기에 맞춰 배치가 바뀌는 반응형 페이지이며 라이트·다크 테마를 지원합니다. 생성도 기기 안에서만 이루어지므로 비밀번호가 서버로 나가지 않습니다.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span class="trust-badge small"><span class="dot" aria-hidden="true"></span>서버 전송 없이 브라우저 안에서만 로컬 처리</span>
+    <p class="footer-links">
+      <a href="#generator">생성기</a> · <a href="#checker">강도 검사</a> · <a href="#guide">안전하게 쓰기</a> · <a href="#faq">FAQ</a>
+    </p>
+    <p class="footer-tools">
+      다른 무료 도구: <a href="https://k5w97d6dgb-dot.github.io/pdf-tools/">PDF 도구</a> ·
+      <a href="https://k5w97d6dgb-dot.github.io/image-tools/">이미지 도구</a> ·
+      <a href="https://k5w97d6dgb-dot.github.io/text-counter/">글자수 계산기</a> ·
+      <a href="https://k5w97d6dgb-dot.github.io/qr-maker/">QR 메이커</a>
+    </p>
+    <p class="footer-note">© <span id="year">2026</span> 디지털 꿀팁 연구소 (Digital Tips Lab) · 서버 없이 브라우저에서 직접 처리합니다</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="alert" aria-live="assertive" hidden></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
