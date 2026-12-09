@@ -389,15 +389,21 @@ function hasKeyboardRun(value) {
 }
 
 function countRepeats(value) {
-  let extra = 0;
+  let total = 0;
+  let longest = 0;
+  let runs = 0;
   let i = 0;
   while (i < value.length) {
     let j = i + 1;
     while (j < value.length && value.charAt(j) === value.charAt(i)) j++;
-    if (j - i >= 2) extra += (j - i - 1);
+    if (j - i >= 2) {
+      total += (j - i - 1);
+      runs += 1;
+      if (j - i > longest) longest = j - i;
+    }
     i = j;
   }
-  return extra;
+  return { total: total, longest: longest, runs: runs };
 }
 
 function repeatedBlockLength(value) {
@@ -462,46 +468,56 @@ function analyzePassword(password, knownBits) {
     notes.push({ level: 'bad', text: '‘password’·‘admin’처럼 공격자가 먼저 넣어 보는 단어가 들어 있습니다.' });
   }
 
-  const repeatExtra = countRepeats(value);
-  if (repeatExtra > 0) {
-    penalty += Math.min(12, repeatExtra * 1.6);
-    notes.push({ level: 'warn', text: '같은 문자가 ' + (repeatExtra + 1) + '번 이어지는 곳이 있습니다.' });
+  const repeatInfo = countRepeats(value);
+  if (repeatInfo.total > 0 && !known) {
+    penalty += Math.min(12, repeatInfo.total * 1.6);
+    notes.push({
+      level: 'warn',
+      text: repeatInfo.longest >= 3
+        ? '같은 문자가 ' + repeatInfo.longest + '번 이어지는 곳이 있습니다.'
+        : '같은 문자가 두 번 이어지는 곳이 ' + repeatInfo.runs + '군데 있습니다.'
+    });
   }
 
-  const seqExtra = countSequentialRuns(value);
-  if (seqExtra > 0) {
-    penalty += Math.min(12, seqExtra * 2);
-    notes.push({ level: 'warn', text: 'abc·123처럼 이어지는 순서가 ' + seqExtra + '자리 있습니다.' });
+  if (!known) {
+    const seqExtra = countSequentialRuns(value);
+    if (seqExtra > 0) {
+      penalty += Math.min(12, seqExtra * 2);
+      notes.push({ level: 'warn', text: 'abc·123처럼 이어지는 순서가 ' + seqExtra + '자리 있습니다.' });
+    }
+
+    if (hasKeyboardRun(value)) {
+      penalty += 8;
+      notes.push({ level: 'warn', text: '키보드 배열(qwerty·asdf·1234)이 그대로 들어 있습니다.' });
+    }
+
+    const blockLen = repeatedBlockLength(value);
+    if (blockLen > 0 && length >= blockLen * 3) {
+      penalty += 20;
+      notes.push({ level: 'bad', text: '같은 덩어리(' + blockLen + '자)가 반복되는 형태입니다.' });
+    }
+
+    if (classes.digits && !classes.lower && !classes.upper && !classes.symbols) {
+      notes.push({ level: 'warn', text: '숫자만으로 되어 있어 경우의 수가 적습니다.' });
+    }
+    if (classes.digits && hasDateLike(value)) {
+      penalty += 4;
+      notes.push({ level: 'warn', text: '생년월일·연도로 보이는 숫자가 들어 있습니다.' });
+    }
+
+    const distinct = new Set(value.split('')).size;
+    if (length >= 6 && distinct / length < 0.5) {
+      penalty += 4;
+      notes.push({ level: 'warn', text: '쓰인 글자의 종류가 적어 반복이 많습니다(' + distinct + '종).' });
+    }
+
+    if (length < 8) {
+      notes.push({ level: 'warn', text: '8자 미만은 요즘 기준으로 짧습니다.' });
+    }
+  } else {
+    notes.push({ level: 'good', text: '암호학적 난수로 방금 생성된 값입니다. 사람이 만든 패턴이 없습니다.' });
   }
 
-  if (hasKeyboardRun(value)) {
-    penalty += 8;
-    notes.push({ level: 'warn', text: '키보드 배열(qwerty·asdf·1234)이 그대로 들어 있습니다.' });
-  }
-
-  const blockLen = repeatedBlockLength(value);
-  if (blockLen > 0 && length >= blockLen * 3) {
-    penalty += 20;
-    notes.push({ level: 'bad', text: '같은 덩어리(' + blockLen + '자)가 반복되는 형태입니다.' });
-  }
-
-  if (classes.digits && !classes.lower && !classes.upper && !classes.symbols) {
-    notes.push({ level: 'warn', text: '숫자만으로 되어 있어 경우의 수가 적습니다.' });
-  }
-  if (classes.digits && hasDateLike(value) && !known) {
-    penalty += 4;
-    notes.push({ level: 'warn', text: '생년월일·연도로 보이는 숫자가 들어 있습니다.' });
-  }
-
-  const distinct = new Set(value.split('')).size;
-  if (length >= 6 && distinct / length < 0.5) {
-    penalty += 4;
-    notes.push({ level: 'warn', text: '쓰인 글자의 종류가 적어 반복이 많습니다(' + distinct + '종).' });
-  }
-
-  if (length < 8) {
-    notes.push({ level: 'warn', text: '8자 미만은 요즘 기준으로 짧습니다.' });
-  }
   if (classes.nonAscii) {
     notes.push({ level: 'info', text: '한글·기호 등 비ASCII 문자가 있습니다. 일부 사이트는 입력을 받지 않을 수 있습니다.' });
   }
@@ -691,7 +707,7 @@ function init() {
 
   function passphraseOptions() {
     return {
-      words: clamp(parseInt(el.ppWords.value, 10) || 4, 3, 8),
+      words: clamp(parseInt(el.ppWords.value, 10) || 5, 3, 8),
       lang: el.ppLang.value === 'ko' ? 'ko' : 'en',
       separator: el.ppSeparator.value || '-',
       capitalize: !!el.ppCapital.checked,
