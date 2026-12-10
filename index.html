@@ -79,12 +79,12 @@
     {
       "@type": "Question",
       "name": "비밀번호는 얼마나 길어야 안전한가요?",
-      "acceptedAnswer": { "@type": "Answer", "text": "요즘 기준으로는 12자 이상, 중요한 계정은 16자 이상을 권합니다. 길이가 1자 늘어날 때 경우의 수가 문자 종류 수만큼 곱해지기 때문에, 복잡한 8자보다 단순한 14자가 더 강한 경우가 많습니다. 이 도구는 8~64자를 지원하며 16자를 기본값으로 둡니다." }
+      "acceptedAnswer": { "@type": "Answer", "text": "요즘 기준으로는 12자 이상, 중요한 계정은 16자 이상을 권합니다. 길이가 1자 늘어날 때 경우의 수가 문자 종류 수만큼 곱해지기 때문에, 복잡한 8자보다 단순한 14자가 더 강한 경우가 많습니다. 이 도구는 8~64자를 지원하며 16자를 기본값으로 둡니다. 이 도구의 기본 문자 집합은 대문자 26 + 소문자 26 + 숫자 10 + 기호 24 = 86종이라, 16자는 약 102.8bit입니다." }
     },
     {
       "@type": "Question",
       "name": "패스프레이즈가 비밀번호보다 안전한가요?",
-      "acceptedAnswer": { "@type": "Answer", "text": "같은 엔트로피라면 안전성은 비슷하지만, 사람이 외우기 쉽습니다. 무작위 단어 5~6개를 이어 붙이면 엔트로피가 충분하면서도 입력과 기억이 쉬워 비밀번호 관리자 없이 쓰는 계정에 적합합니다. 4개는 약 39bit로 짧아, 단어 수가 줄면 엔트로피가 빠르게 떨어집니다." }
+      "acceptedAnswer": { "@type": "Answer", "text": "같은 엔트로피라면 안전성은 비슷하지만, 사람이 외우기 쉽습니다. 무작위 단어 5~6개를 이어 붙이면 엔트로피가 충분하면서도 입력과 기억이 쉬워 비밀번호 관리자 없이 쓰는 계정에 적합합니다. 단어 목록 크기에 따라 값이 달라서, 영어 단어 876개 기준 5개는 약 48.9bit·4개는 약 39.1bit이고 한국어 단어 280개 기준 5개는 약 40.6bit·4개는 약 32.5bit입니다." }
     },
     {
       "@type": "Question",
@@ -209,7 +209,7 @@
               <span class="unit">개</span>
             </div>
           </div>
-          <p class="field-hint" id="ppWordsHint">5개 이상을 권장합니다(약 49bit). 4개는 약 39bit로 짧고, 구분 기호까지 함께 외우면 됩니다.</p>
+          <p class="field-hint" id="ppWordsHint">단어 언어와 개수에 따라 엔트로피를 계산해 표시합니다. 영어 단어 876개 중 5개는 약 48.9bit, 한국어 단어 280개 중 5개는 약 40.6bit입니다.</p>
 
           <div class="option-grid two">
             <label class="select-field">
@@ -251,7 +251,7 @@
           <div class="option-row">
             <label class="check-line"><input type="checkbox" id="pinAvoid" checked> <span>같은 숫자 3번 반복·연속(123) 피하기</span></label>
           </div>
-          <p class="field-hint">PIN은 경우의 수가 적어 온라인 계정 비밀번호로는 쓰지 마세요. 기기 잠금·도어락처럼 시도 횟수가 제한되는 곳에만 사용합니다.</p>
+          <p class="field-hint">PIN은 경우의 수가 적어 온라인 계정 비밀번호로는 쓰지 마세요. 기기 잠금·도어락처럼 시도 횟수가 제한되는 곳에만 사용합니다. 3연속·3반복 회피를 켜면 경우의 수가 줄어들므로, 엔트로피도 줄어든 경우의 수로 다시 계산해 표시합니다.</p>
         </div>
 
         <div class="result" aria-live="polite">
@@ -276,8 +276,8 @@
 
           <dl class="result-stats">
             <div><dt>강도</dt><dd><strong id="resultLabel" data-score="0">—</strong></dd></div>
-            <div><dt>엔트로피</dt><dd><strong id="resultBits">0 bit</strong></dd></div>
-            <div><dt>추정 해독 시간</dt><dd><strong id="resultCrack">—</strong></dd></div>
+            <div><dt>엔트로피</dt><dd><strong id="resultBits">0 bit</strong><span class="stat-meta" id="resultPool">실제 문자 86종 기준</span></dd></div>
+            <div><dt>추정 해독 시간</dt><dd><strong id="resultCrack">—</strong><span class="stat-meta">초당 100억 회 시도 가정</span></dd></div>
           </dl>
 
           <ul id="resultNotes" class="notes"></ul>
@@ -327,7 +327,7 @@
           </div>
           <dl class="result-stats small">
             <div><dt>엔트로피</dt><dd><strong id="checkBits">0 bit</strong></dd></div>
-            <div><dt>추정 해독 시간</dt><dd><strong id="checkCrack">—</strong></dd></div>
+            <div><dt>추정 해독 시간</dt><dd><strong id="checkCrack">—</strong><span class="stat-meta">초당 100억 회 시도 가정</span></dd></div>
           </dl>
           <ul id="checkNotes" class="notes"></ul>
           <p class="check-warning">공용 컴퓨터에서는 입력하지 마세요. 이 페이지는 값을 저장하지 않지만, 브라우저 확장 프로그램은 화면을 읽을 수 있습니다.</p>
@@ -370,24 +370,25 @@
 
       <div class="table-wrap">
         <table class="entropy-table">
-          <caption>같은 길이라도 문자 종류가 늘면 강해집니다 (엔트로피 = 길이 × log₂문자 수)</caption>
+          <caption>엔트로피 = 길이 × log₂(문자 종류 수). ‘이 도구 기본(86종)’은 생성기가 실제로 쓰는 문자 집합, ‘이론 최대(95종)’는 영문 대소문자·숫자에 기호 33종을 모두 쓸 때의 값입니다.</caption>
           <thead>
             <tr>
               <th scope="col">길이</th>
               <th scope="col">소문자만 (26종)</th>
               <th scope="col">대·소문자+숫자 (62종)</th>
-              <th scope="col">전체 문자 (95종)</th>
+              <th scope="col">이 도구 기본 (86종)</th>
+              <th scope="col">이론 최대 (95종)</th>
             </tr>
           </thead>
           <tbody>
-            <tr><th scope="row">8자</th><td>37.6 bit</td><td>47.6 bit</td><td>52.5 bit</td></tr>
-            <tr><th scope="row">12자</th><td>56.4 bit</td><td>71.5 bit</td><td>78.8 bit</td></tr>
-            <tr><th scope="row">16자</th><td>75.2 bit</td><td>95.3 bit</td><td>105.1 bit</td></tr>
-            <tr><th scope="row">20자</th><td>94.0 bit</td><td>119.1 bit</td><td>131.4 bit</td></tr>
+            <tr><th scope="row">8자</th><td>37.6 bit</td><td>47.6 bit</td><td>51.4 bit</td><td>52.6 bit</td></tr>
+            <tr><th scope="row">12자</th><td>56.4 bit</td><td>71.5 bit</td><td>77.1 bit</td><td>78.8 bit</td></tr>
+            <tr><th scope="row">16자</th><td>75.2 bit</td><td>95.3 bit</td><td><strong>102.8 bit</strong></td><td>105.1 bit</td></tr>
+            <tr><th scope="row">20자</th><td>94.0 bit</td><td>119.1 bit</td><td>128.5 bit</td><td>131.4 bit</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="table-note">표의 값은 이론적 최대 엔트로피입니다. 실제 비밀번호는 사람이 만든 패턴 때문에 이보다 낮아지며, 이 도구의 강도 검사는 그 감점을 반영합니다.</p>
+      <p class="table-note">결과 화면의 엔트로피는 방금 만든 값이 실제로 쓴 문자 집합으로 계산합니다. 예를 들어 이 도구의 기본 설정 16자는 86종이므로 <strong>102.8bit</strong>이고, 기호 33종을 가정한 이론 최대치 105.1bit와는 다릅니다. 문자 종류를 줄이거나 헷갈리는 문자를 빼면 풀이 작아져 값도 그만큼 내려갑니다.</p>
     </div>
   </section>
 
@@ -440,11 +441,11 @@
       </details>
       <details>
         <summary>비밀번호는 얼마나 길어야 안전한가요?</summary>
-        <p>요즘 기준으로는 12자 이상, 중요한 계정은 16자 이상을 권합니다. 길이가 1자 늘어날 때 경우의 수가 문자 종류 수만큼 곱해지기 때문에, 복잡한 8자보다 단순한 14자가 더 강한 경우가 많습니다. 이 도구는 8~64자를 지원하며 16자를 기본값으로 둡니다.</p>
+        <p>요즘 기준으로는 12자 이상, 중요한 계정은 16자 이상을 권합니다. 길이가 1자 늘어날 때 경우의 수가 문자 종류 수만큼 곱해지기 때문에, 복잡한 8자보다 단순한 14자가 더 강한 경우가 많습니다. 이 도구는 8~64자를 지원하며 16자를 기본값으로 둡니다. 이 도구의 기본 문자 집합은 86종이라 16자는 약 102.8bit입니다.</p>
       </details>
       <details>
         <summary>패스프레이즈가 비밀번호보다 안전한가요?</summary>
-        <p>같은 엔트로피라면 안전성은 비슷하지만 사람이 외우기 쉽습니다. 무작위 단어 5~6개를 이어 붙이면 엔트로피가 충분하면서 입력과 기억이 쉬워, 비밀번호 관리자 없이 쓰는 계정에 적합합니다. 4개는 약 39bit로 짧아, 단어 수가 줄면 엔트로피가 빠르게 떨어집니다.</p>
+        <p>같은 엔트로피라면 안전성은 비슷하지만 사람이 외우기 쉽습니다. 무작위 단어 5~6개를 이어 붙이면 엔트로피가 충분하면서도 입력과 기억이 쉬워, 비밀번호 관리자 없이 쓰는 계정에 적합합니다. 단어 목록 크기에 따라 값이 달라서 영어 단어 876개 기준 5개는 약 48.9bit·4개는 약 39.1bit, 한국어 단어 280개 기준 5개는 약 40.6bit·4개는 약 32.5bit입니다.</p>
       </details>
       <details>
         <summary>생성한 비밀번호가 어딘가에 저장되나요?</summary>
@@ -470,17 +471,48 @@
   </section>
 </main>
 
+<section class="more-tools" aria-labelledby="moreToolsTitle">
+  <div class="wrap">
+    <h2 id="moreToolsTitle">디지털 꿀팁 연구소 다른 무료 도구</h2>
+    <p class="more-tools-lead">설치·회원가입 없이 브라우저에서 바로 쓰는 도구입니다. 입력한 내용은 서버로 보내지 않습니다.</p>
+    <ul class="tool-cards">
+      <li>
+        <a class="tool-card" href="https://k5w97d6dgb-dot.github.io/pdf-tools/">
+          <span class="tool-mark" aria-hidden="true">PDF</span>
+          <span class="tool-name">PDF 도구</span>
+          <span class="tool-desc">합치기 · 분할·페이지 추출 · 이미지↔PDF</span>
+        </a>
+      </li>
+      <li>
+        <a class="tool-card" href="https://k5w97d6dgb-dot.github.io/image-tools/">
+          <span class="tool-mark" aria-hidden="true">IMG</span>
+          <span class="tool-name">이미지 도구</span>
+          <span class="tool-desc">용량 줄이기 · 리사이즈 · WebP/JPG/PNG 변환</span>
+        </a>
+      </li>
+      <li>
+        <a class="tool-card" href="https://k5w97d6dgb-dot.github.io/text-counter/">
+          <span class="tool-mark" aria-hidden="true">123</span>
+          <span class="tool-name">글자수 계산기</span>
+          <span class="tool-desc">글자수·바이트(UTF-8·EUC-KR·NEIS) 계산</span>
+        </a>
+      </li>
+      <li>
+        <a class="tool-card" href="https://k5w97d6dgb-dot.github.io/qr-maker/">
+          <span class="tool-mark" aria-hidden="true">QR</span>
+          <span class="tool-name">QR 메이커</span>
+          <span class="tool-desc">Wi-Fi · URL · 텍스트 QR 생성, SVG/PNG 저장</span>
+        </a>
+      </li>
+    </ul>
+  </div>
+</section>
+
 <footer class="site-footer">
   <div class="wrap">
     <span class="trust-badge small"><span class="dot" aria-hidden="true"></span>서버 전송 없이 브라우저 안에서만 로컬 처리</span>
     <p class="footer-links">
       <a href="#generator">생성기</a> · <a href="#checker">강도 검사</a> · <a href="#guide">안전하게 쓰기</a> · <a href="#faq">FAQ</a>
-    </p>
-    <p class="footer-tools">
-      다른 무료 도구: <a href="https://k5w97d6dgb-dot.github.io/pdf-tools/">PDF 도구</a> ·
-      <a href="https://k5w97d6dgb-dot.github.io/image-tools/">이미지 도구</a> ·
-      <a href="https://k5w97d6dgb-dot.github.io/text-counter/">글자수 계산기</a> ·
-      <a href="https://k5w97d6dgb-dot.github.io/qr-maker/">QR 메이커</a>
     </p>
     <p class="footer-note">© <span id="year">2026</span> 디지털 꿀팁 연구소 (Digital Tips Lab) · 서버 없이 브라우저에서 직접 처리합니다</p>
   </div>

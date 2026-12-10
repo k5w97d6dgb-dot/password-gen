@@ -231,6 +231,16 @@ function generatePassword(opts) {
 }
 
 /**
+ * 단어 목록에서 count개를 비복원 추출할 때의 엔트로피(bit).
+ * 목록 크기가 언어마다 달라(영어 876·한국어 280) 같은 단어 수라도 값이 다릅니다.
+ */
+function passphraseBits(count, listLength) {
+  let bits = 0;
+  for (let i = 0; i < count; i++) bits += Math.log2(listLength - i);
+  return bits;
+}
+
+/**
  * @param {{words:number, lang:'ko'|'en', separator:string, capitalize:boolean, addNumber:boolean}} opts
  */
 function generatePassphrase(opts) {
@@ -244,14 +254,13 @@ function generatePassphrase(opts) {
   const indices = [];
   for (let i = 0; i < list.length; i++) indices.push(i);
   const picked = [];
-  let bits = 0;
+  let bits = passphraseBits(count, list.length);
   for (let i = 0; i < count; i++) {
     const j = i + randomInt(list.length - i);
     const tmp = indices[i];
     indices[i] = indices[j];
     indices[j] = tmp;
     picked.push(list[indices[i]]);
-    bits += Math.log2(list.length - i);
   }
 
   let words = picked.slice();
@@ -282,7 +291,46 @@ function generatePassphrase(opts) {
     bits += Math.log2(90);
   }
 
-  return { value, bits, words: picked.slice() };
+  return {
+    value: value,
+    bits: bits,
+    words: picked.slice(),
+    listLength: list.length,
+    lang: opts.lang === 'ko' ? 'ko' : 'en'
+  };
+}
+
+/**
+ * 3연속(123·987)·3반복(111)을 피했을 때 남는 PIN 경우의 수.
+ * 마지막 두 자리 (a, b) 상태로 DP를 돌려 정확히 셉니다.
+ */
+function pinAllowedCount(length) {
+  if (!Number.isInteger(length) || length < 1) return 0;
+  if (length === 1) return 10;
+  if (length === 2) return 100;
+  let dp = new Array(100).fill(0);
+  for (let a = 0; a < 10; a++) {
+    for (let b = 0; b < 10; b++) dp[a * 10 + b] = 1;
+  }
+  for (let len = 3; len <= length; len++) {
+    const next = new Array(100).fill(0);
+    for (let a = 0; a < 10; a++) {
+      for (let b = 0; b < 10; b++) {
+        const ways = dp[a * 10 + b];
+        if (!ways) continue;
+        for (let d = 0; d < 10; d++) {
+          if (a === b && b === d) continue;
+          if (b - a === 1 && d - b === 1) continue;
+          if (a - b === 1 && b - d === 1) continue;
+          next[b * 10 + d] += ways;
+        }
+      }
+    }
+    dp = next;
+  }
+  let total = 0;
+  for (let i = 0; i < 100; i++) total += dp[i];
+  return total;
 }
 
 /**
@@ -315,7 +363,29 @@ function generatePin(opts) {
     value = chars.join('');
     if (!isFlat(value)) break;
   }
-  return { value, bits: length * Math.log2(10), constrained: !!opts.avoidPatterns };
+
+  const rawBits = length * Math.log2(10);
+  const constrained = !!opts.avoidPatterns;
+  const rawTotal = Math.pow(10, length);
+  if (!constrained) {
+    return {
+      value: value, bits: rawBits, rawBits: rawBits, pool: 10,
+      combinations: rawTotal, rawCombinations: rawTotal, constrained: false, length: length
+    };
+  }
+
+  /* 회피 옵션을 켜면 경우의 수가 줄어드므로, 남는 경우의 수로 엔트로피를 다시 계산합니다. */
+  const allowed = pinAllowedCount(length);
+  return {
+    value: value,
+    bits: Math.log2(allowed),
+    rawBits: rawBits,
+    pool: 10,
+    combinations: allowed,
+    rawCombinations: rawTotal,
+    constrained: true,
+    length: length
+  };
 }
 
 /* ============================================================
@@ -547,6 +617,42 @@ function analyzePassword(password, knownBits) {
 
 const LABELS = ['매우 약함', '약함', '보통', '강함', '매우 강함'];
 
+/** 결과 엔트로피가 어떤 문자 풀·목록에서 나온 값인지 짧게 설명합니다. */
+function describePool(kind, result) {
+  if (kind === 'password') {
+    return '실제 문자 ' + result.pool + '종 × ' + String(result.value ? result.value.length : 0) + '자 기준';
+  }
+  if (kind === 'passphrase') {
+    return (result.lang === 'ko' ? '한국어' : '영어') + ' 단어 ' + result.listLength + '개 기준';
+  }
+  return result.constrained ? '숫자 10종 · 3연속·3반복 회피 반영' : '숫자 10종 기준';
+}
+
+/** 결과와 함께 보여 줄 생성 방식별 추가 안내. */
+function generationNotes(kind, result) {
+  const notes = [];
+  if (kind === 'pin' && result.constrained) {
+    notes.push({
+      level: 'info',
+      text: '3연속·3반복 회피를 켜서 경우의 수가 ' + formatNumber(result.rawCombinations) +
+        '가지에서 ' + formatNumber(result.combinations) + '가지로 줄었습니다. 엔트로피도 ' +
+        result.rawBits.toFixed(2) + 'bit → ' + result.bits.toFixed(2) + 'bit로 계산했습니다.'
+    });
+  }
+  return notes;
+}
+
+function formatNumber(value) {
+  if (!Number.isFinite(value)) return '—';
+  return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** 엔트로피 표시: 표와 같은 소수 한 자리로 보여 섞이지 않게 합니다. */
+function formatBits(bits) {
+  if (!Number.isFinite(bits)) return '—';
+  return bits.toFixed(1) + ' bit';
+}
+
 function scoreOfBits(bits) {
   if (!Number.isFinite(bits) || bits < 28) return 0;
   if (bits < 45) return 1;
@@ -604,6 +710,7 @@ function init() {
 
     ppWords: $('ppWords'),
     ppWordsNum: $('ppWordsNum'),
+    ppWordsHint: $('ppWordsHint'),
     ppSeparator: $('ppSeparator'),
     ppCapital: $('ppCapital'),
     ppNumber: $('ppNumber'),
@@ -617,6 +724,7 @@ function init() {
     resultKind: $('resultKind'),
     resultLabel: $('resultLabel'),
     resultBits: $('resultBits'),
+    resultPool: $('resultPool'),
     resultCrack: $('resultCrack'),
     resultNotes: $('resultNotes'),
     resultMeter: $('resultMeter'),
@@ -722,6 +830,28 @@ function init() {
     };
   }
 
+  /* ---------- 패스프레이즈 안내 (언어·단어 수에 따라 다시 계산) ---------- */
+  function updatePassphraseHint() {
+    if (!el.ppWordsHint) return;
+    const opts = passphraseOptions();
+    const list = opts.lang === 'ko' ? WORDLIST_KO : WORDLIST_EN;
+    const n = list.length;
+    const langName = opts.lang === 'ko' ? '한국어' : '영어';
+    const current = passphraseBits(opts.words, n);
+    const five = passphraseBits(5, n);
+    const four = passphraseBits(4, n);
+    const three = passphraseBits(3, n);
+    let text = langName + ' 단어 ' + n + '개 중 ' + opts.words + '개를 고르면 약 ' +
+      current.toFixed(1) + 'bit입니다.';
+    if (opts.words < 5) {
+      text += ' 5개는 약 ' + five.toFixed(1) + 'bit이니 5개 이상을 권장합니다.';
+    } else {
+      text += ' 4개는 약 ' + four.toFixed(1) + 'bit, 3개는 약 ' + three.toFixed(1) + 'bit로 금방 약해집니다.';
+    }
+    text += ' 구분 기호·끝 숫자 엔트로피는 여기에 더해집니다.';
+    el.ppWordsHint.textContent = text;
+  }
+
   /* ---------- 결과 표시 ---------- */
   function setResult(kind, result) {
     if (result.error) {
@@ -729,6 +859,7 @@ function init() {
       return;
     }
     const analysis = analyzePassword(result.value, result.bits);
+    const notes = analysis.notes.concat(generationNotes(kind, result));
     state.current = {
       kind: kind,
       value: result.value,
@@ -741,9 +872,10 @@ function init() {
     el.resultKind.textContent = kind === 'password' ? '비밀번호' : kind === 'passphrase' ? '패스프레이즈' : 'PIN';
     el.resultLabel.textContent = analysis.label;
     el.resultLabel.dataset.score = String(analysis.score);
-    el.resultBits.textContent = Math.round(analysis.bits) + ' bit';
+    el.resultBits.textContent = formatBits(analysis.bits);
+    if (el.resultPool) el.resultPool.textContent = describePool(kind, result);
     el.resultCrack.textContent = analysis.crackText;
-    el.resultNotes.innerHTML = notesHtml(analysis.notes);
+    el.resultNotes.innerHTML = notesHtml(notes);
     paintMeter(meterSegs, analysis.score);
 
     el.btnReveal.textContent = state.revealed ? '가리기' : '보기';
@@ -780,7 +912,7 @@ function init() {
     state.history.unshift({
       kind: kind,
       value: value,
-      bits: Math.round(bits)
+      bits: Number(bits.toFixed(1))
     });
     state.history = state.history.slice(0, 5);
     renderHistory();
@@ -903,7 +1035,7 @@ function init() {
     el.checkSummary.textContent = analysis.length + '자 · 문자 ' + analysis.classesCount + '종';
     el.checkLabel.textContent = analysis.label;
     el.checkLabel.dataset.score = String(analysis.score);
-    el.checkBits.textContent = Math.round(analysis.bits) + ' bit';
+    el.checkBits.textContent = formatBits(analysis.bits);
     el.checkCrack.textContent = analysis.crackText;
     const notes = analysis.notes.slice();
     if (!notes.length) {
@@ -922,7 +1054,7 @@ function init() {
   if (el.tabPin) el.tabPin.addEventListener('click', function () { setTab('pin'); });
 
   bindLength(el.pwLength, el.pwLengthNum, PW_MIN, PW_MAX, function () { generate(false); });
-  bindLength(el.ppWords, el.ppWordsNum, 3, 8, function () { generate(false); });
+  bindLength(el.ppWords, el.ppWordsNum, 3, 8, function () { updatePassphraseHint(); generate(false); });
   bindLength(el.pinLength, el.pinLengthNum, 4, 12, function () { generate(false); });
 
   ['optUpper', 'optLower', 'optDigits', 'optSymbols', 'optExclude', 'optRequire',
@@ -940,6 +1072,7 @@ function init() {
         el.ppCapital.disabled = korean;
         if (korean) el.ppCapital.checked = false;
       }
+      updatePassphraseHint();
       generate(false);
     });
   }
@@ -991,6 +1124,7 @@ function init() {
   });
 
   /* 첫 결과 */
+  updatePassphraseHint();
   generate(true);
 
   /* 시험용 (화면에는 영향 없음) */
@@ -1022,8 +1156,12 @@ if (typeof module !== 'undefined' && module.exports) {
     generatePassword,
     generatePassphrase,
     generatePin,
+    passphraseBits,
+    pinAllowedCount,
+    describePool,
     analyzePassword,
     formatCrackTime,
+    formatBits,
     scoreOfBits,
     countSequentialRuns,
     countRepeats,
