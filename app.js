@@ -848,7 +848,7 @@ function init() {
     } else {
       text += ' 4개는 약 ' + four.toFixed(1) + 'bit, 3개는 약 ' + three.toFixed(1) + 'bit로 금방 약해집니다.';
     }
-    text += ' 구분 기호·끝 숫자 엔트로피는 여기에 더해집니다.';
+    text += ' 무작위 구분자와 끝 숫자만 더해집니다.';
     el.ppWordsHint.textContent = text;
   }
 
